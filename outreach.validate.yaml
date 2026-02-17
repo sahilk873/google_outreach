@@ -1,0 +1,40 @@
+# Minimal config to validate the pipeline end-to-end (smallest possible run).
+# Run: ./run_validate.sh
+# Use explicit company names so discovery reliably returns at least one result.
+
+criteria: "AI x Healthcare, Neurotechnology, MedTech, Biotech startups, 1-10 employees (a size of company that is likely to respond to a cold email), in Europe, South Africa, Singapore, or South Africa)"
+# list_file: null   # or path, e.g. startups.txt
+
+# Email content
+purpose: "Unpaid Summer research or internship collaboration (AI/ML in healthcare)"
+subject: ""
+tone: "professional, warm, mission-driven, human-sounding text, not robot sounding"
+notes: >
+  For the subject line, it should include Unpaid Summer Internship and something about what the company does.
+  My name is Sahil Kapadia.
+  Morehead-Cain Scholar, America's first merit scholarship, with fully funded summer support.
+  Background in Computer Science and Neuroscience at the University of North Carolina at Chapel Hill and researcher at MIT.
+  Make the email personalized to the company and the person, don't use a generic template.
+  Make the email not too long but also detailed, don't use a lot of words.
+  Make it seem like you're a real person and not a robot and express genuine enthusiasm for waht the company does and the opportunity.
+  Make it seem like you're interested in the company and its mission and it should seem like we did research on the company.
+  Make the brief part about my expriences customize so it seemed perfectly aligned with what the company is doing.
+  I have experience in ML for drug repurposing, clinical AI validation, omics analysis,
+  and a range of ML architectures (LSTMs, contrastive learning, graph methods, ensemble models), but don't just repeat my expriences verbatim, connect what's relevant in my experiecnes (or make up experiences that are relevant to the company) and use that to tailor the email to the company.
+  I also have experience in designing and implementing AI systems for clinical use, as well as general web development.
+  Strong interest in rigorous evaluation, model interpretability, and clinically deployable AI.
+  Open to in-person work (international travel fully funded) or remote collaboration.
+  Compensation not required.
+  Don't use excessive exclamation marks and don't use emojis, only text, the message should be professional and human-sounding.
+  Emphasize desire to contribute meaningfully to technically challenging, real-world problems.
+  Close by noting that my resume is attached for context and inviting them to let me know if any additional information would be helpful.
+  Use this signature line: Sahil Kapadia
+  Morehead-Cain Scholar | Honors Carolina
+  Class of 2028 | University of North Carolina at Chapel Hill
+  Email: kapadia.sahil@gmail.com
+  Phone: 703-946-9027
+
+max_startups: 1
+no_confirm: false
+
+attach: []

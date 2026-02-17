@@ -1,0 +1,12 @@
+.env
+*.pyc
+__pycache__/
+.venv/
+venv/
+token.json
+credentials.json
+emailed_companies.json
+*.egg-info/
+.eggs/
+dist/
+build/
