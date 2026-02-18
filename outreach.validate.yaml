@@ -2,8 +2,8 @@
 # Run: ./run_validate.sh
 # Use explicit company names so discovery reliably returns at least one result.
 
-criteria: "AI x Healthcare, Neurotechnology, MedTech, Biotech startups, 1-10 employees (a size of company that is likely to respond to a cold email), in Europe, South Africa, Singapore, or South Africa)"
-# list_file: null   # or path, e.g. startups.txt
+# criteria: "..."   # unused when list_file is set
+list_file: startups.txt
 
 # Email content
 purpose: "Unpaid Summer research or internship collaboration (AI/ML in healthcare)"

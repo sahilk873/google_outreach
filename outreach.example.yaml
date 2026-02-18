@@ -1,9 +1,9 @@
 # Outreach config – copy to outreach.yaml (or any name) and edit.
 # Run: python main.py --config outreach.yaml
 
-# How to find startups: use one of these (list_file takes precedence if set).
+# How to find startups: use one of these (list_file skips discovery when set).
 criteria: "AI x Healthcare, Neurotechnology, MedTech, Biotech startups, 1-10 employees (a size of company that is likely to respond to a cold email), in Europe, South Africa, Singapore, or South Africa)"
-# list_file: null   # or path, e.g. startups.txt
+# list_file: null   # path to file with one company per line to skip discovery. Lines: "domain.com", "Company Name, domain.com", "Name | domain.com", or optionally include email to skip finder: "domain.com, email@domain.com", "Name, domain.com, email@domain.com". # comments and blank lines ignored.
 
 # Email content
 purpose: "Unpaid Summer research or internship collaboration (AI/ML in healthcare)"

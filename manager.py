@@ -13,7 +13,7 @@ from outreach_agents.discovery_agent import discovery_agent
 from outreach_agents.email_finder_agent import email_finder_agent
 from outreach_agents.models import DiscoveryOutput, EmailDraft, StartupItem
 from outreach_agents.writer_agent import writer_agent
-from gmail.send import send_message
+from gmail.send import normalize_email, send_message
 from config import GMAIL_CREDENTIALS_PATH, EMAILED_COMPANIES_PATH
 
 # Simple email regex to detect if finder returned an address
@@ -23,6 +23,99 @@ EMAIL_PATTERN = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+")
 def _normalize_domain(domain: str) -> str:
     """Lowercase and strip for consistent lookup."""
     return (domain or "").strip().lower()
+
+
+def _parse_list_line(line: str) -> tuple[str, str, str | None] | None:
+    """
+    Parse a line from a list file. Returns (name, domain, email) or None if invalid.
+    email is None when not provided or invalid.
+    """
+    name, domain, email = "", "", None
+    if "," in line:
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) >= 3:
+            name, domain, email_cand = parts[0], parts[1], parts[2]
+        elif len(parts) == 2:
+            if "@" in parts[1]:
+                domain, email_cand = parts[0], parts[1]
+                name = domain
+            else:
+                name, domain = parts[0], parts[1]
+                email_cand = None
+        else:
+            domain = parts[0] if parts else ""
+            name = domain
+            email_cand = None
+        if email_cand and EMAIL_PATTERN.fullmatch(email_cand.strip()):
+            email = normalize_email(email_cand)
+    elif "|" in line:
+        parts = [p.strip() for p in line.split("|")]
+        if len(parts) >= 3:
+            name, domain, email_cand = parts[0], parts[1], parts[2]
+        elif len(parts) == 2:
+            if "@" in parts[1]:
+                domain, email_cand = parts[0], parts[1]
+                name = domain
+            else:
+                name, domain = parts[0], parts[1]
+                email_cand = None
+        else:
+            domain = parts[0] if parts else ""
+            name = domain
+            email_cand = None
+        if email_cand and EMAIL_PATTERN.fullmatch(email_cand.strip()):
+            email = normalize_email(email_cand)
+    else:
+        domain = line.lower().strip()
+        name = domain
+    if not domain:
+        return None
+    return (name, domain, email)
+
+
+def load_startups_from_file(path: Path) -> list[StartupItem]:
+    """
+    Load a list of companies from a file (one per line) and return StartupItems.
+    Skips the discovery step: no web search is run.
+
+    Each line can be:
+      - domain.com
+      - domain.com, email@domain.com
+      - Company Name, domain.com
+      - Company Name, domain.com, email@domain.com
+      - Company Name | domain.com | email@domain.com (pipe variants)
+    When email is provided, the email-finder step is skipped for that startup.
+    Blank lines and lines starting with # are skipped. Domain is normalized (lowercased).
+    """
+    startups: list[StartupItem] = []
+    seen: set[str] = set()
+    with open(path) as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parsed = _parse_list_line(line)
+            if not parsed:
+                continue
+            name, domain, email = parsed
+            # strip protocol if someone pasted a URL
+            if domain.startswith("http://"):
+                domain = domain[7:]
+            if domain.startswith("https://"):
+                domain = domain[8:]
+            domain = domain.split("/")[0].strip().lower()
+            d = _normalize_domain(domain)
+            if d and d not in seen:
+                seen.add(d)
+                startups.append(
+                    StartupItem(
+                        name=name or domain,
+                        domain=domain,
+                        one_liner="",
+                        email=email,
+                    )
+                )
+    return startups
 
 
 def _load_emailed_companies(path: Path) -> dict[str, str]:
@@ -91,7 +184,7 @@ def _parse_email_from_finder_output(text: str) -> str | None:
     for part in text.replace(",", " ").split():
         m = EMAIL_PATTERN.search(part)
         if m:
-            return m.group(0)
+            return normalize_email(m.group(0))
     return None
 
 
@@ -164,21 +257,23 @@ class OutreachManager:
         max_startups: int | None = None,
         attachments: list[str] | None = None,
         confirm_callback: Callable[[DraftWithMeta], bool] | None = None,
+        discovered_startups: list[StartupItem] | None = None,
     ) -> OutreachResult:
         """
-        Run the full pipeline: discover startups, then for each company find email -> draft -> send.
+        Run the full pipeline: discover startups (or use provided list), then for each company find email -> draft -> send.
 
-        - criteria: e.g. "Seed-stage B2B SaaS in fintech" or "Y Combinator W25"
+        - criteria: e.g. "Seed-stage B2B SaaS in fintech" (ignored if discovered_startups is provided).
         - purpose: why we're reaching out (e.g. "partnership intro")
         - tone: e.g. "professional", "friendly"
         - extra_notes: optional template or bullet points for the writer
         - subject_hint: optional subject line or hint for the email (writer uses or adapts it)
         - max_startups: max number of emails to send in this run (None = no cap; process all discovered).
-          When set, discovery may be run repeatedly until that many emails are sent or no new companies are found.
+          When set and discovery is used, discovery may be run repeatedly until that many emails are sent or no new companies are found.
         - attachments: optional list of file paths to attach to each email
         - confirm_callback: when confirm_before_send is True, called after each draft with the draft;
           if it returns True the email is sent, else skipped. Optional; if None and confirm_before_send,
           no email is sent (skip).
+        - discovered_startups: if provided, discovery is skipped and this list is used as the company list.
         """
         self.attachments = list(attachments) if attachments else []
         self.result.attachments = self.attachments
@@ -187,7 +282,10 @@ class OutreachManager:
         while True:
             # Reload so we see companies we just added in this run
             emailed = _load_emailed_companies(EMAILED_COMPANIES_PATH)
-            raw_list = await _discover_startups(criteria)
+            if discovered_startups is not None:
+                raw_list = discovered_startups
+            else:
+                raw_list = await _discover_startups(criteria)
             to_process: list[StartupItem] = []
             for startup in raw_list:
                 if _normalize_domain(startup.domain) in emailed:
@@ -210,7 +308,10 @@ class OutreachManager:
                 self.result.discovered.extend(batch)
 
             for startup in batch:
-                email = await _find_email(startup)
+                if startup.email and EMAIL_PATTERN.fullmatch(startup.email.strip()):
+                    email = normalize_email(startup.email)
+                else:
+                    email = await _find_email(startup)
                 if not email:
                     self.result.skipped_no_email.append(startup.name)
                     continue
@@ -247,6 +348,9 @@ class OutreachManager:
             if max_startups is None:
                 break
             if sent_so_far >= max_startups:
+                break
+            if discovered_startups is not None:
+                # Pre-provided list: only one pass, no discovery loop
                 break
 
         return self.result

@@ -4,7 +4,7 @@ Agentic pipeline built with the [OpenAI Agents SDK](https://github.com/openai/op
 
 ## Flow
 
-1. **Discovery** – Describe criteria (e.g. “Seed-stage B2B SaaS in fintech”) or provide a list. The discovery agent uses **multiple web searches** (at least 2–3 distinct queries) to produce a structured list of startups (name, domain, one-liner).
+1. **Discovery** – By default you describe criteria (e.g. “Seed-stage B2B SaaS in fintech”); the discovery agent uses **multiple web searches** to produce a structured list of startups (name, domain, one-liner). To **skip discovery**, provide a company list file via `list_file` in config or `--list-file`: one company per line as `domain.com` or `Company Name, domain.com` (or `Name | domain.com`). Optionally include an email to skip the email-finder step: `domain.com, email@domain.com` or `Company Name, domain.com, email@domain.com`. No web search is run for discovery in that case.
 2. **Per company (one at a time)** – For each startup in order: the email-finder agent uses Web Search to resolve a contact email; the writer drafts a short, personalized email (subject + body); then the email is sent (or skipped). Processing one company at a time improves focus and quality.
 3. **Review & send** – By default you are prompted “Send this email? [y/N]” after each draft; you can send, skip, or continue. With `--no-confirm` each draft is sent immediately without prompting. Sending uses the Gmail API.
 
@@ -71,8 +71,8 @@ python main.py -c outreach.yaml
 # Discover startups by criteria, draft emails, then confirm before send
 python main.py --criteria "Y Combinator W25 fintech startups" --purpose "partnership intro"
 
-# Use a file as criteria (e.g. list of company names or domains)
-python main.py --list-file startups.txt --purpose "sales intro" --tone friendly
+# Skip discovery: use a list of companies (one per line: "domain.com", "Name, domain.com", or "domain.com, email@domain.com" to skip finder)
+python main.py --list-file companies.txt --purpose "sales intro" --tone friendly
 
 # Limit to 3 startups and send without confirmation (use with care)
 python main.py --criteria "B2B SaaS seed stage" --max-startups 3 --no-confirm

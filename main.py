@@ -9,7 +9,7 @@ _root = Path(__file__).resolve().parent
 if str(_root) not in sys.path:
     sys.path.insert(0, str(_root))
 
-from manager import DraftWithMeta, OutreachManager, OutreachResult
+from manager import DraftWithMeta, OutreachManager, OutreachResult, load_startups_from_file
 
 # Keys that can be set in a config file (same names as CLI, but with underscores)
 _CONFIG_KEYS = (
@@ -81,16 +81,20 @@ async def main_async(args: argparse.Namespace) -> None:
     tone = args.tone or "professional"
     manager = OutreachManager(confirm_before_send=not args.no_confirm)
 
+    # List file: load companies and skip discovery. Otherwise use criteria and run discovery.
+    discovered_startups = None
+    criteria = args.criteria or ""
     if args.list_file:
-        # Optional: criteria as "list of startups" by reading file
-        with open(args.list_file) as f:
-            criteria = f.read().strip()
-        if not criteria:
-            criteria = "Startups listed in the attached context (use the list below)."
-    else:
-        criteria = args.criteria or ""
-
-    if not criteria:
+        list_path = Path(args.list_file)
+        if not list_path.exists():
+            print(f"List file not found: {list_path}", file=sys.stderr)
+            sys.exit(1)
+        discovered_startups = load_startups_from_file(list_path)
+        if not discovered_startups:
+            print("List file is empty or has no valid lines.", file=sys.stderr)
+            sys.exit(1)
+        criteria = ""  # unused when discovered_startups is set
+    elif not criteria:
         print("Provide --criteria or --list-file.", file=sys.stderr)
         sys.exit(1)
 
@@ -117,6 +121,7 @@ async def main_async(args: argparse.Namespace) -> None:
         max_startups=args.max_startups,
         attachments=attachments,
         confirm_callback=confirm_callback if manager.confirm_before_send else None,
+        discovered_startups=discovered_startups,
     )
 
     _print_result(result)

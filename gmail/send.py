@@ -16,6 +16,15 @@ from googleapiclient.errors import HttpError
 from .auth import get_credentials
 
 
+def normalize_email(email: str) -> str:
+    """Strip whitespace and trailing punctuation (e.g. period) so sends don't fail."""
+    if not email:
+        return email
+    s = email.strip()
+    # Remove trailing periods and other common trailing punctuation from copy-paste
+    return s.rstrip(".,;:")
+
+
 def send_message(
     to: str,
     subject: str,
@@ -40,6 +49,10 @@ def send_message(
     Raises:
         HttpError: On Gmail API errors.
     """
+    to = normalize_email(to)
+    if from_email:
+        from_email = normalize_email(from_email)
+
     creds = get_credentials(credentials_path)
     service = build("gmail", "v1", credentials=creds)
 

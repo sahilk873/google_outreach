@@ -12,6 +12,10 @@ class StartupItem(BaseModel):
         max_length=120,
         description="Short description or tagline (one sentence, max 120 chars)",
     )
+    email: str | None = Field(
+        default=None,
+        description="Contact email if known; skips email finder when set",
+    )
 
 
 class DiscoveryOutput(BaseModel):
